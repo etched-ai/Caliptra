@@ -2,3 +2,11 @@
 *.docx
 *.html
 .cache/*
+
+# Released specification PDFs are deliberately tracked: deploy_pages.yml copies
+# doc/ocp_lock/releases/OCP_LOCK_Specification_*.pdf into the published site, so
+# they must be in the repository. The blanket `*.pdf` above is for locally
+# rendered build output and silently swallowed every newly added release PDF --
+# `git add doc/ocp_lock/releases/foo.pdf` did nothing without --force, and the
+# omission only surfaced later as a missing document on the published pages.
+!releases/*.pdf
