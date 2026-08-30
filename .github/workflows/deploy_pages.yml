@@ -3,10 +3,15 @@ name: Deploy specifications to GitHub pages
 on:
   push:
     branches: ["main"]
+# Workflow-level scope is the floor for every job, so it is reduced to read-only
+# here and the Pages-deployment scopes are granted per-job below. Previously
+# `pages: write` and `id-token: write` were granted at workflow level, which meant
+# the third-party reusable workflow (opencomputeproject/ocp-spec-tools, pinned only
+# to the mutable "@stable" ref) and the static-file job both ran with a token able
+# to publish to GitHub Pages and to mint OIDC identity tokens for this repository.
+# Neither needs either scope; only the `deploy` job does.
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: "pages"
@@ -40,9 +45,13 @@ jobs:
   add-static-files:
     runs-on: ubuntu-latest
     name: Add static files
+    # Only needs to read the repository; see the workflow-level note.
+    permissions:
+      contents: read
     steps:
       - name: Checkout
-        uses: actions/checkout@v3
+        # v3 runs on the deprecated Node 16 runtime. v4 is the current major.
+        uses: actions/checkout@v4
       - name: Stage README
         run: |
           mkdir -p gh-pages-staging/doc
@@ -72,6 +81,13 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     needs: [add-static-files, render-specs]
+    # The only job that publishes to Pages, so the only job that gets the scopes
+    # to do so. id-token: write is required by actions/deploy-pages for its OIDC
+    # exchange.
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     steps:
       - name: Download static artifacts
         uses: actions/download-artifact@v4
